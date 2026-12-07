@@ -47,6 +47,15 @@ function getClashUdpValue(proxy, defaultEnabled = true) {
     return defaultEnabled;
 }
 
+function normalizeWsHeaders(headers) {
+    if (!headers || typeof headers !== 'object') return headers;
+    const normalized = {};
+    for (const [key, value] of Object.entries(headers)) {
+        normalized[key.toLowerCase() === 'host' ? 'Host' : key] = value;
+    }
+    return normalized;
+}
+
 export class ClashConfigBuilder extends BaseConfigBuilder {
     constructor(inputString, selectedRules, customRules, baseConfig, lang, userAgent, groupByCountry = false, enableClashUI = false, externalController, externalUiDownloadUrl, includeAutoSelect = true) {
         if (!baseConfig) {
@@ -159,7 +168,7 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
                     'ws-opts': proxy.transport?.type === 'ws'
                         ? {
                             path: proxy.transport.path,
-                            headers: proxy.transport.headers
+                            headers: normalizeWsHeaders(proxy.transport.headers)
                         }
                         : undefined,
                     'http-opts': proxy.transport?.type === 'http'
@@ -202,7 +211,7 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
                     network: proxy.transport?.type || 'tcp',
                     'ws-opts': proxy.transport?.type === 'ws' ? {
                         path: proxy.transport.path,
-                        headers: proxy.transport.headers
+                        headers: normalizeWsHeaders(proxy.transport.headers)
                     } : undefined,
                     'xhttp-opts': proxy.transport?.type === 'xhttp' ? {
                         path: proxy.transport.path,
@@ -220,7 +229,7 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
                     tfo: proxy.tcp_fast_open,
                     'skip-cert-verify': !!proxy.tls?.insecure,
                     udp: getClashUdpValue(proxy),
-                    ...(proxy.alpn ? { alpn: proxy.alpn } : {}),
+                    ...((proxy.alpn || proxy.tls?.alpn) ? { alpn: proxy.alpn || proxy.tls?.alpn } : {}),
                     ...(proxy.packet_encoding ? { 'packet-encoding': proxy.packet_encoding } : {}),
                     'flow': proxy.flow ?? undefined,
                 };
@@ -241,7 +250,7 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
                     sni: proxy.tls?.server_name || '',
                     'skip-cert-verify': !!proxy.tls?.insecure,
                     ...(proxy.hop_interval !== undefined ? { 'hop-interval': proxy.hop_interval } : {}),
-                    ...(proxy.alpn ? { alpn: proxy.alpn } : {}),
+                    ...((proxy.alpn || proxy.tls?.alpn) ? { alpn: proxy.alpn || proxy.tls?.alpn } : {}),
                     ...(proxy.fast_open !== undefined ? { 'fast-open': proxy.fast_open } : {}),
                 };
             case 'trojan':
@@ -258,7 +267,7 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
                     network: proxy.transport?.type || 'tcp',
                     'ws-opts': proxy.transport?.type === 'ws' ? {
                         path: proxy.transport.path,
-                        headers: proxy.transport.headers
+                        headers: normalizeWsHeaders(proxy.transport.headers)
                     } : undefined,
                     'reality-opts': proxy.tls?.reality?.enabled ? {
                         'public-key': proxy.tls.reality.public_key,
@@ -270,7 +279,7 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
                     } : undefined,
                     tfo: proxy.tcp_fast_open,
                     'skip-cert-verify': !!proxy.tls?.insecure,
-                    ...(proxy.alpn ? { alpn: proxy.alpn } : {}),
+                    ...((proxy.alpn || proxy.tls?.alpn) ? { alpn: proxy.alpn || proxy.tls?.alpn } : {}),
                     'flow': proxy.flow ?? undefined,
                     udp: getClashUdpValue(proxy),
                 };
