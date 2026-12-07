@@ -289,10 +289,12 @@ export function parseUrlParams(url) {
 export function createTlsConfig(params) {
 	let tls = { enabled: false };
 	if (params.security && params.security !== 'none') {
+		const alpn = parseArray(params.alpn);
 		tls = {
 			enabled: true,
 			server_name: params.sni || params.host,
 			insecure: parseInsecureParam(params),
+			...(alpn?.length ? { alpn } : {}),
 			// utls: {
 			//   enabled: true,
 			//   fingerprint: "chrome"
